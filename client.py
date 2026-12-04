@@ -407,7 +407,6 @@ class DBConnection:
 
 class Client_rep_DB:
     def __init__(self, dbname: str, user: str, password: str, host: str = "localhost", port: int = 5432):
-        # Делегация: отдаем всю работу с БД одиночке DBConnection
         self._db = DBConnection(dbname, user, password, host, port)
         self._create_table()
 
