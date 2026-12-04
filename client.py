@@ -1,9 +1,11 @@
-import yaml
-import os
 import json
+import os
 import re
-import psycopg2
 from abc import ABC, abstractmethod
+
+import psycopg2
+import yaml
+
 
 class Client:
     # Умный конструктор для разных типов данных
@@ -24,7 +26,17 @@ class Client:
         self._init_standard(*args, **kwargs)
 
     # Стандартная инициализация
-    def _init_standard(self, client_id: int, last_name: str, first_name: str, passport_series: str, passport_number: str, phone: str, patronymic: str | None = None, email: str | None = None):
+    def _init_standard(
+        self,
+        client_id: int,
+        last_name: str,
+        first_name: str,
+        passport_series: str,
+        passport_number: str,
+        phone: str,
+        patronymic: str | None = None,
+        email: str | None = None,
+    ):
         self.client_id = client_id
         self.last_name = last_name
         self.first_name = first_name
@@ -90,7 +102,9 @@ class Client:
     @staticmethod
     def validate_email(email: str | None):
         if email:
-            Client._validate_regex(email, r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", "Email")
+            Client._validate_regex(
+                email, r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$", "Email"
+            )
 
     @property
     def client_id(self) -> int:
@@ -180,7 +194,10 @@ class Client:
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Client):
             return False
-        return self.passport_series == other.passport_series and self.passport_number == other.passport_number
+        return (
+            self.passport_series == other.passport_series
+            and self.passport_number == other.passport_number
+        )
 
 
 class ClientShort:
@@ -237,6 +254,7 @@ class ClientMapper:
             "email": client.email,
         }
 
+
 class Client_rep_base(ABC):
     # Общий интерфейс для всех репозиториев (файлы и БД)
     @abstractmethod
@@ -262,6 +280,7 @@ class Client_rep_base(ABC):
     @abstractmethod
     def get_count(self) -> int:
         pass
+
 
 class Client_rep_file(Client_rep_base):
     def __init__(self, file_path: str):
@@ -366,6 +385,7 @@ class Client_rep_yaml(Client_rep_file):
         with open(self._file_path, "w", encoding="utf-8") as f:
             yaml.safe_dump(data, f, allow_unicode=True, sort_keys=False)
 
+
 class DBConnection:
     _instance = None
 
@@ -377,7 +397,9 @@ class DBConnection:
         return cls._instance
 
     # Подключаемся к БД один раз при первом создании
-    def __init__(self, dbname: str, user: str, password: str, host: str = "localhost", port: int = 5432):
+    def __init__(
+        self, dbname: str, user: str, password: str, host: str = "localhost", port: int = 5432
+    ):
         if self._initialized:
             return
         self._conn = psycopg2.connect(
@@ -406,7 +428,9 @@ class DBConnection:
 
 
 class Client_rep_DB:
-    def __init__(self, dbname: str, user: str, password: str, host: str = "localhost", port: int = 5432):
+    def __init__(
+        self, dbname: str, user: str, password: str, host: str = "localhost", port: int = 5432
+    ):
         self._db = DBConnection(dbname, user, password, host, port)
         self._create_table()
 
@@ -502,6 +526,7 @@ class Client_rep_DB:
     def get_count(self) -> int:
         query = "SELECT COUNT(*) FROM clients;"
         return self._db.fetchone(query)[0]
+
 
 class Client_rep_DB_adapter(Client_rep_base):
     # Паттерн Адаптер: оборачивает Client_rep_DB под общий интерфейс Client_rep_base
