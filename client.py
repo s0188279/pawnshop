@@ -1,3 +1,4 @@
+
 import json
 import os
 import re
@@ -8,7 +9,6 @@ import yaml
 
 
 class Client:
-    # Умный конструктор для разных типов данных
     def __init__(self, *args, **kwargs):
         if len(args) == 1 and not kwargs:
             raw = args[0]
@@ -550,3 +550,120 @@ class Client_rep_DB_adapter(Client_rep_base):
 
     def get_count(self) -> int:
         return self._db_rep.get_count()
+
+class ClientRepository:
+    def __init__(self, source: str | dict | Client_rep_base):
+        self._strategy: Client_rep_base = self._resolve_source(source)
+
+    # Выбираем нужный репозиторий по типу входных данных
+    def _resolve_source(self, source: str | dict | Client_rep_base) -> Client_rep_base:
+        if isinstance(source, Client_rep_base):
+            return source
+        if isinstance(source, str):
+            if source.endswith(".json"):
+                return Client_rep_json(source)
+            if source.endswith((".yaml", ".yml")):
+                return Client_rep_yaml(source)
+            raise ValueError("Неподдерживаемый формат файла (нужен .json или .yaml)")
+        if isinstance(source, dict):
+            return Client_rep_DB_adapter(Client_rep_DB(**source))
+        raise TypeError("Ожидается путь к файлу, словарь настроек БД или объект репозитория")
+
+    def set_source(self, source: str | dict | Client_rep_base) -> None:
+        self._strategy = self._resolve_source(source)
+
+    def get_by_id(self, client_id: int) -> Client | None:
+        return self._strategy.get_by_id(client_id)
+
+    def get_k_n_short_list(self, k: int, n: int) -> list[ClientShort]:
+        return self._strategy.get_k_n_short_list(k, n)
+
+    def add(self, client: Client) -> Client:
+        return self._strategy.add(client)
+
+    def replace_by_id(self, client_id: int, new_client: Client) -> bool:
+        return self._strategy.replace_by_id(client_id, new_client)
+
+    def delete_by_id(self, client_id: int) -> bool:
+        return self._strategy.delete_by_id(client_id)
+
+    def get_count(self) -> int:
+        return self._strategy.get_count()
+
+if __name__ == "__main__":
+    # Удаляем старые тестовые файлы, чтобы скрипт можно было запускать сколько угодно раз
+    for filename in ("clients.json", "clients.yaml"):
+        if os.path.exists(filename):
+            os.remove(filename)
+
+    # 1. Создаем 3 тестовых клиентов
+    c1 = Client(
+        client_id=1,
+        last_name="Иванов",
+        first_name="Иван",
+        patronymic="Иванович",
+        passport_series="1234",
+        passport_number="567890",
+        phone="+79991112233",
+        email="ivanov@mail.ru",
+    )
+    c2 = Client(
+        client_id=2,
+        last_name="Петрова",
+        first_name="Анна",
+        patronymic="Сергеевна",
+        passport_series="4321",
+        passport_number="098765",
+        phone="+79994445566",
+        email="petrova@mail.ru",
+    )
+    c3 = Client(
+        client_id=3,
+        last_name="Сидоров",
+        first_name="Максим",
+        passport_series="1111",
+        passport_number="222333",
+        phone="+79997778899",
+    )
+
+    # 2. Записываем клиентов в JSON (файл clients.json создастся сам)
+    print("--- Работа с JSON ---")
+    json_repo = ClientRepository("clients.json")
+    json_repo.add(c1)
+    json_repo.add(c2)
+    json_repo.add(c3)
+    print("Всего клиентов в JSON:", json_repo.get_count())
+
+    # Читаем одного по ID и первую страницу (2 элемента)
+    print("Клиент с ID 1:", json_repo.get_by_id(1))
+    print("1-я страница (по 2 шт):", json_repo.get_k_n_short_list(1, 2))
+
+    # 3. Переносим всех клиентов из JSON в YAML (файл clients.yaml создастся сам)
+    print("\n--- Перенос из JSON в YAML ---")
+    yaml_repo = ClientRepository("clients.yaml")
+    for client_id in range(1, json_repo.get_count() + 1):
+        client = json_repo.get_by_id(client_id)
+        if client:
+            yaml_repo.add(client)
+
+    print("Всего клиентов в YAML:", yaml_repo.get_count())
+    print("Клиент с ID 2 из YAML:", yaml_repo.get_by_id(2))
+
+    # 4. Проверяем удаление в YAML
+    yaml_repo.delete_by_id(3)
+    print("После удаления ID 3 в YAML осталось:", yaml_repo.get_count())
+
+    # 5. Работа с PostgreSQL
+    print("\n--- Работа с PostgreSQL ---")
+    db_config = {"dbname": "lombard", "user": "postgres", "password": "2568"}
+    db_repo = ClientRepository(db_config)
+
+    # Добавляем клиентов, только если таблица еще пустая (чтобы не упасть на дубликате паспорта)
+    if db_repo.get_count() == 0:
+        db_repo.add(c1)
+        db_repo.add(c2)
+        print("Добавили 2 клиентов в БД!")
+
+    print("Всего клиентов в БД:", db_repo.get_count())
+    print("Клиент с ID 1 из БД:", db_repo.get_by_id(1))
+    print("Короткий список из БД:", db_repo.get_k_n_short_list(1, 5))
