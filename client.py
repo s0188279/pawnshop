@@ -1,4 +1,3 @@
-
 import json
 import os
 import re
@@ -6,7 +5,6 @@ from abc import ABC, abstractmethod
 
 import psycopg2
 import yaml
-
 
 class Client:
     def __init__(self, *args, **kwargs):
@@ -76,7 +74,7 @@ class Client:
     @staticmethod
     def _validate_regex(value: str, pattern: str, field_name: str):
         if not isinstance(value, str) or not re.match(pattern, value):
-            raise ValueError(f"Косяк в поле {field_name}: {value}")
+            raise ValueError(f"Некорректный формат поля «{field_name}»: {value}")
 
     @staticmethod
     def validate_id(client_id: int):
@@ -632,6 +630,7 @@ if __name__ == "__main__":
     json_repo.add(c1)
     json_repo.add(c2)
     json_repo.add(c3)
+
     print("Всего клиентов в JSON:", json_repo.get_count())
 
     # Читаем одного по ID и первую страницу (2 элемента)

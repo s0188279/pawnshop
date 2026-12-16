@@ -1,5 +1,5 @@
 import math
-from client import ClientRepository
+from client import Client, ClientRepository
 from observer import Observable
 
 
@@ -28,3 +28,17 @@ class ClientModel(Observable):
             "event": "detail_loaded",
             "client": client,
         })
+
+    # Создаем и сохраняем нового клиента (валидация идет внутри Client и repo)
+    def add_client(self, data: dict) -> Client:
+        client = Client(
+            client_id=1,
+            last_name=data.get("last_name", "").strip(),
+            first_name=data.get("first_name", "").strip(),
+            patronymic=data.get("patronymic", "").strip() or None,
+            passport_series=data.get("passport_series", "").strip(),
+            passport_number=data.get("passport_number", "").strip(),
+            phone=data.get("phone", "").strip(),
+            email=data.get("email", "").strip() or None,
+        )
+        return self._repo.add(client)

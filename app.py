@@ -2,32 +2,48 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from client import ClientRepository
-from controllers import MainController
+from controllers import AddClientController, MainController
 from model import ClientModel
-from views import DetailView, MainView
+from views import AddClientView, DetailView, MainView
 
-# Собираем MVC (можешь подставить свой clients.json или настройки БД)
+# Собираем MVC
 repo = ClientRepository("clients.json")
 model = ClientModel(repo)
 main_view = MainView()
 detail_view = DetailView()
+add_view = AddClientView()
+
 main_controller = MainController(model, main_view, detail_view)
+add_controller = AddClientController(model, add_view)
 
 
 class RequestHandler(BaseHTTPRequestHandler):
-    # Обрабатываем GET-запросы и сразу передаем в контроллер
+    # Обрабатываем GET-запросы
     def do_GET(self):
         parsed = urlparse(self.path)
         params = parse_qs(parsed.query)
 
         if parsed.path == "/":
             page = int(params.get("page", [1])[0])
-            html = main_controller.show_main_page(page)
-            self._send_html(html)
+            self._send_html(main_controller.show_main_page(page))
         elif parsed.path == "/client":
             client_id = int(params.get("id", [0])[0])
-            html = main_controller.show_client_detail(client_id)
-            self._send_html(html)
+            self._send_html(main_controller.show_client_detail(client_id))
+        elif parsed.path == "/add":
+            self._send_html(add_controller.show_form())
+        else:
+            self._send_html("<h1>404 Not Found</h1>", status=404)
+
+    # Обрабатываем POST-запросы от форм
+    def do_POST(self):
+        parsed = urlparse(self.path)
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length).decode("utf-8")
+        raw_data = parse_qs(body)
+        form_data = {k: v[0] for k, v in raw_data.items()}
+
+        if parsed.path == "/add":
+            self._send_html(add_controller.submit_form(form_data))
         else:
             self._send_html("<h1>404 Not Found</h1>", status=404)
 

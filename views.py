@@ -18,7 +18,8 @@ BASE_CSS = """
         border-radius: 12px;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
     }
-    h1 { margin-top: 0; font-size: 24px; color: #111; }
+    .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+    h1 { margin: 0; font-size: 24px; color: #111; }
     table { width: 100%; border-collapse: collapse; margin-top: 15px; }
     th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #eee; }
     th { background: #f9fafb; color: #555; font-weight: 600; }
@@ -31,13 +32,35 @@ BASE_CSS = """
         padding: 8px 14px;
         background: #2563eb;
         color: #fff;
+        border: none;
         border-radius: 6px;
         font-size: 14px;
+        cursor: pointer;
     }
     .btn:hover { background: #1d4ed8; text-decoration: none; }
+    .btn-green { background: #16a34a; }
+    .btn-green:hover { background: #15803d; }
     .info-list { list-style: none; padding: 0; margin: 15px 0 0; }
     .info-list li { padding: 10px 0; border-bottom: 1px solid #eee; }
     .info-list b { display: inline-block; width: 130px; color: #555; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 5px; color: #444; }
+    .form-group input {
+        width: 100%;
+        padding: 9px 12px;
+        border: 1px solid #d1d5db;
+        border-radius: 6px;
+        font-size: 14px;
+        box-sizing: border-box;
+    }
+    .error-box {
+        background: #fee2e2;
+        color: #b91c1c;
+        padding: 12px;
+        border-radius: 6px;
+        margin-bottom: 16px;
+        font-size: 14px;
+    }
 </style>
 """
 
@@ -74,9 +97,14 @@ class MainView(Observer):
         <head><meta charset="UTF-8"><title>Клиенты</title>{BASE_CSS}</head>
         <body>
             <div class="card">
-                <h1>Список клиентов</h1>
+                <div class="header-row">
+                    <h1>Список клиентов</h1>
+                    <button class="btn btn-green" onclick="window.open('/add', '_blank', 'width=520,height=680')">
+                        + Добавить клиента
+                    </button>
+                </div>
                 <table>
-                    <tr><th>ID</th><th>ФИО (клик для деталей)</th><th>Телефон</th></tr>
+                    <tr><th>ID</th><th>ФИО</th><th>Телефон</th></tr>
                     {rows}
                 </table>
                 <div class="pagination">{nav}</div>
@@ -115,4 +143,63 @@ class DetailView(Observer):
                     <li><b>Email:</b> {c.email or '—'}</li>
                 </ul>
             </div>
+        </body></html>"""
+
+
+class AddClientView:
+    # Рисуем форму добавления нового клиента
+    def render(self, error: str | None = None, values: dict | None = None) -> str:
+        v = values or {}
+        error_html = f"<div class='error-box'>{error}</div>" if error else ""
+
+        return f"""<!DOCTYPE html>
+        <html lang="ru">
+        <head><meta charset="UTF-8"><title>Добавить клиента</title>{BASE_CSS}</head>
+        <body>
+            <div class="card">
+                <h1 style="margin-bottom: 18px;">Новый клиент</h1>
+                {error_html}
+                <form method="POST" action="/add">
+                    <div class="form-group">
+                        <label>Фамилия *</label>
+                        <input name="last_name" value="{v.get('last_name', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Имя *</label>
+                        <input name="first_name" value="{v.get('first_name', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Отчество</label>
+                        <input name="patronymic" value="{v.get('patronymic', '')}">
+                    </div>
+                    <div class="form-group">
+                        <label>Серия паспорта (4 цифры) *</label>
+                        <input name="passport_series" value="{v.get('passport_series', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Номер паспорта (6 цифр) *</label>
+                        <input name="passport_number" value="{v.get('passport_number', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Телефон (+7... или 8...) *</label>
+                        <input name="phone" value="{v.get('phone', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input name="email" value="{v.get('email', '')}">
+                    </div>
+                    <button type="submit" class="btn btn-green">Сохранить</button>
+                </form>
+            </div>
+        </body></html>"""
+
+    # После успеха обновляем главное окно и закрываем текущее
+    def render_success(self) -> str:
+        return """<!DOCTYPE html>
+        <html lang="ru"><head><meta charset="UTF-8"></head>
+        <body>
+            <script>
+                if (window.opener) { window.opener.location.reload(); }
+                window.close();
+            </script>
         </body></html>"""
