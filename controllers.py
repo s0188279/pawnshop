@@ -7,19 +7,24 @@ class MainController:
         self._model = model
         self._main_view = main_view
         self._detail_view = detail_view
-        # Подписываем оба окна на модель
+        # Подписывает оба окна на модель
         self._model.add_observer(self._main_view)
         self._model.add_observer(self._detail_view)
 
-    # Показываем главную страницу со списком
+    # Показывает главную страницу со списком
     def show_main_page(self, page: int = 1) -> str:
         self._model.load_page(page=page)
         return self._main_view.html
 
-    # Показываем полную информацию о клиенте
+    # Показывает полную информацию о клиенте
     def show_client_detail(self, client_id: int) -> str:
         self._model.load_client(client_id)
         return self._detail_view.html
+
+    # Удаляет клиента и возвращает адрес для перехода на текущую страницу
+    def delete_client(self, client_id: int, page: int = 1) -> str:
+        self._model.delete_client(client_id)
+        return f"/?page={page}"
 
 
 class AddClientController:
@@ -38,7 +43,7 @@ class AddClientController:
             error=error,
         )
 
-    # Показываем пустую форму добавления
+    # Показывает пустую форму добавления
     def show_form(self) -> str:
         empty_values = {
             "last_name": "",
@@ -51,7 +56,7 @@ class AddClientController:
         }
         return self._render_form(empty_values)
 
-    # Валидируем и сохраняем нового клиента
+    # Валидирует и сохраняет нового клиента
     def submit_form(self, form_data: dict) -> str:
         try:
             self._model.add_client(form_data)
@@ -77,7 +82,7 @@ class EditClientController:
             error=error,
         )
 
-    # Загружаем клиента и показываем заполненную форму
+    # Загружает клиента и показывает заполненную форму
     def show_form(self, client_id: int) -> str:
         client = self._model.get_client(client_id)
         if client is None:
@@ -94,7 +99,7 @@ class EditClientController:
         }
         return self._render_form(client_id, values)
 
-    # Валидируем и сохраняем изменения клиента
+    # Валидирует и сохраняет изменения клиента
     def submit_form(self, client_id: int, form_data: dict) -> str:
         try:
             updated = self._model.update_client(client_id, form_data)

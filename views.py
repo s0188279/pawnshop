@@ -25,6 +25,7 @@ BASE_CSS = """
     th { background: #f9fafb; color: #555; font-weight: 600; }
     tr:hover td { background: #f8faff; }
     td.actions { white-space: nowrap; }
+    .inline-form { display: inline-block; margin: 0 0 0 6px; }
     a { color: #2563eb; text-decoration: none; font-weight: 500; }
     a:hover { text-decoration: underline; }
     .pagination { margin-top: 20px; display: flex; align-items: center; gap: 12px; }
@@ -44,6 +45,8 @@ BASE_CSS = """
     .btn-green:hover { background: #15803d; }
     .btn-edit { background: #d97706; }
     .btn-edit:hover { background: #b45309; }
+    .btn-red { background: #dc2626; }
+    .btn-red:hover { background: #b91c1c; }
     .info-list { list-style: none; padding: 0; margin: 15px 0 0; }
     .info-list li { padding: 10px 0; border-bottom: 1px solid #eee; }
     .info-list b { display: inline-block; width: 130px; color: #555; }
@@ -73,10 +76,13 @@ class MainView(Observer):
     def __init__(self):
         self.html = ""
 
-    # Получаем данные от модели и перерисовываем таблицу
+    # Получает данные от модели и перерисовывает таблицу
     def update(self, data: dict) -> None:
         if data.get("event") != "list_loaded":
             return
+
+        page = data["page"]
+        total_pages = data["total_pages"]
 
         rows = ""
         for c in data["clients"]:
@@ -89,12 +95,22 @@ class MainView(Observer):
                 f"<button class='btn btn-sm btn-edit' "
                 f"onclick=\"window.open('/edit?id={c.client_id}', '_blank', 'width=520,height=680')\">"
                 f"Редактировать</button>"
+                f"<form method='POST' action='/delete' class='inline-form' "
+                f"onsubmit=\"return confirm('Удалить клиента {c.initials}?');\">"
+                f"<input type='hidden' name='client_id' value='{c.client_id}'>"
+                f"<input type='hidden' name='page' value='{page}'>"
+                f"<button type='submit' class='btn btn-sm btn-red'>Удалить</button>"
+                f"</form>"
                 f"</td>"
                 f"</tr>"
             )
 
-        page = data["page"]
-        total_pages = data["total_pages"]
+        if not rows:
+            rows = (
+                "<tr><td colspan='4' style='text-align:center;color:#777;'>"
+                "Список клиентов пуст</td></tr>"
+            )
+
         nav = f"<span>Страница {page} из {total_pages}</span>"
         if page > 1:
             nav += f"<a class='btn' href='/?page={page - 1}'>← Назад</a>"
@@ -125,7 +141,7 @@ class DetailView(Observer):
     def __init__(self):
         self.html = ""
 
-    # Получаем полную информацию о клиенте и рисуем карточку
+    # Получает полную информацию о клиенте и рисует карточку
     def update(self, data: dict) -> None:
         if data.get("event") != "detail_loaded":
             return

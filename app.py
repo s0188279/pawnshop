@@ -1,4 +1,4 @@
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from client import ClientRepository
@@ -19,10 +19,15 @@ edit_controller = EditClientController(model, form_view)
 
 
 class RequestHandler(BaseHTTPRequestHandler):
-    # Обрабатываем GET-запросы
+    # Обрабатывает GET-запросы
     def do_GET(self):
         parsed = urlparse(self.path)
         params = parse_qs(parsed.query)
+
+        if parsed.path == "/favicon.ico":
+            self.send_response(204)
+            self.end_headers()
+            return
 
         if parsed.path == "/":
             page = int(params.get("page", [1])[0])
@@ -38,7 +43,7 @@ class RequestHandler(BaseHTTPRequestHandler):
         else:
             self._send_html("<h1>404 Not Found</h1>", status=404)
 
-    # Обрабатываем POST-запросы от форм
+    # Обрабатывает POST-запросы от форм
     def do_POST(self):
         parsed = urlparse(self.path)
         length = int(self.headers.get("Content-Length", 0))
@@ -51,18 +56,35 @@ class RequestHandler(BaseHTTPRequestHandler):
         elif parsed.path == "/edit":
             client_id = int(form_data.get("client_id", 0))
             self._send_html(edit_controller.submit_form(client_id, form_data))
+        elif parsed.path == "/delete":
+            client_id = int(form_data.get("client_id", 0))
+            page = int(form_data.get("page", 1))
+            redirect_url = main_controller.delete_client(client_id, page)
+            self._redirect(redirect_url)
         else:
             self._send_html("<h1>404 Not Found</h1>", status=404)
 
-    # Отправляем HTML в браузер
+    # Отправляет HTML-ответ в браузер
     def _send_html(self, html: str, status: int = 200) -> None:
-        self.send_response(status)
-        self.send_header("Content-type", "text/html; charset=utf-8")
+        try:
+            self.send_response(status)
+            self.send_header("Content-type", "text/html; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(html.encode("utf-8"))
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
+    # Выполняет перенаправление браузера на указанный адрес
+    def _redirect(self, location: str) -> None:
+        self.send_response(303)
+        self.send_header("Location", location)
         self.end_headers()
-        self.wfile.write(html.encode("utf-8"))
 
 
 if __name__ == "__main__":
-    server = HTTPServer(("localhost", 8000), RequestHandler)
+    server = ThreadingHTTPServer(("localhost", 8000), RequestHandler)
     print("Сервер запущен: http://localhost:8000")
-    server.serve_forever()
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass

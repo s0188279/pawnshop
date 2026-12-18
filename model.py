@@ -8,7 +8,7 @@ class ClientModel(Observable):
         super().__init__()
         self._repo = repository
 
-    # Загружаем страницу краткого списка и уведомляем наблюдателей
+    # Загружает страницу краткого списка и уведомляет наблюдателей
     def load_page(self, page: int = 1, per_page: int = 5) -> None:
         total = self._repo.get_count()
         total_pages = max(1, math.ceil(total / per_page))
@@ -21,7 +21,7 @@ class ClientModel(Observable):
             "total_pages": total_pages,
         })
 
-    # Загружаем полную карточку клиента и уведомляем наблюдателей
+    # Загружает полную карточку клиента и уведомляет наблюдателей
     def load_client(self, client_id: int) -> None:
         client = self._repo.get_by_id(client_id)
         self.notify_observers({
@@ -29,11 +29,11 @@ class ClientModel(Observable):
             "client": client,
         })
 
-    # Возвращаем клиента по ID для заполнения формы редактирования
+    # Возвращает клиента по ID для заполнения формы редактирования
     def get_client(self, client_id: int) -> Client | None:
         return self._repo.get_by_id(client_id)
 
-    # Создаем и сохраняем нового клиента с валидацией
+    # Создает и сохраняет нового клиента с валидацией
     def add_client(self, data: dict) -> Client:
         client = Client(
             client_id=1,
@@ -47,7 +47,7 @@ class ClientModel(Observable):
         )
         return self._repo.add(client)
 
-    # Обновляем данные клиента по ID с валидацией
+    # Обновляет данные клиента по ID с валидацией
     def update_client(self, client_id: int, data: dict) -> bool:
         client = Client(
             client_id=client_id,
@@ -60,3 +60,7 @@ class ClientModel(Observable):
             email=data.get("email", "").strip() or None,
         )
         return self._repo.replace_by_id(client_id, client)
+
+    # Удаляет клиента по ID из хранилища
+    def delete_client(self, client_id: int) -> bool:
+        return self._repo.delete_by_id(client_id)
