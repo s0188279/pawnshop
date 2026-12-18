@@ -28,6 +28,9 @@ BASE_CSS = """
     .inline-form { display: inline-block; margin: 0 0 0 6px; }
     a { color: #2563eb; text-decoration: none; font-weight: 500; }
     a:hover { text-decoration: underline; }
+    .sort-link { color: inherit; font-weight: 600; white-space: nowrap; }
+    .sort-link:hover { color: #2563eb; text-decoration: none; }
+    .sort-active { color: #2563eb; }
     .pagination { margin-top: 20px; display: flex; align-items: center; gap: 12px; }
     .btn {
         display: inline-block;
@@ -76,6 +79,21 @@ class MainView(Observer):
     def __init__(self):
         self.html = ""
 
+    # Формирует заголовок столбца со ссылкой и стрелкой сортировки
+    def _sort_header(self, label: str, field: str, current_sort: str, current_dir: str) -> str:
+        if current_sort == field:
+            next_dir = "desc" if current_dir == "asc" else "asc"
+            arrow = "↑" if current_dir == "asc" else "↓"
+            css_class = "sort-link sort-active"
+        else:
+            next_dir = "asc"
+            arrow = "↕"
+            css_class = "sort-link"
+        return (
+            f"<th><a class='{css_class}' href='/?page=1&sort={field}&dir={next_dir}'>"
+            f"{label} {arrow}</a></th>"
+        )
+
     # Получает данные от модели и перерисовывает таблицу
     def update(self, data: dict) -> None:
         if data.get("event") != "list_loaded":
@@ -83,6 +101,15 @@ class MainView(Observer):
 
         page = data["page"]
         total_pages = data["total_pages"]
+        sort_by = data["sort_by"]
+        sort_dir = data["sort_dir"]
+
+        headers = (
+            self._sort_header("ID", "client_id", sort_by, sort_dir)
+            + self._sort_header("ФИО", "fio", sort_by, sort_dir)
+            + self._sort_header("Телефон", "phone", sort_by, sort_dir)
+            + "<th>Действия</th>"
+        )
 
         rows = ""
         for c in data["clients"]:
@@ -99,6 +126,8 @@ class MainView(Observer):
                 f"onsubmit=\"return confirm('Удалить клиента {c.initials}?');\">"
                 f"<input type='hidden' name='client_id' value='{c.client_id}'>"
                 f"<input type='hidden' name='page' value='{page}'>"
+                f"<input type='hidden' name='sort' value='{sort_by}'>"
+                f"<input type='hidden' name='dir' value='{sort_dir}'>"
                 f"<button type='submit' class='btn btn-sm btn-red'>Удалить</button>"
                 f"</form>"
                 f"</td>"
@@ -113,9 +142,9 @@ class MainView(Observer):
 
         nav = f"<span>Страница {page} из {total_pages}</span>"
         if page > 1:
-            nav += f"<a class='btn' href='/?page={page - 1}'>← Назад</a>"
+            nav += f"<a class='btn' href='/?page={page - 1}&sort={sort_by}&dir={sort_dir}'>← Назад</a>"
         if page < total_pages:
-            nav += f"<a class='btn' href='/?page={page + 1}'>Вперёд →</a>"
+            nav += f"<a class='btn' href='/?page={page + 1}&sort={sort_by}&dir={sort_dir}'>Вперёд →</a>"
 
         self.html = f"""<!DOCTYPE html>
         <html lang="ru">
@@ -129,7 +158,7 @@ class MainView(Observer):
                     </button>
                 </div>
                 <table>
-                    <tr><th>ID</th><th>ФИО</th><th>Телефон</th><th>Действия</th></tr>
+                    <tr>{headers}</tr>
                     {rows}
                 </table>
                 <div class="pagination">{nav}</div>

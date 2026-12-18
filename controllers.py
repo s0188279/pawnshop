@@ -11,9 +11,11 @@ class MainController:
         self._model.add_observer(self._main_view)
         self._model.add_observer(self._detail_view)
 
-    # Показывает главную страницу со списком
-    def show_main_page(self, page: int = 1) -> str:
-        self._model.load_page(page=page)
+    # Показывает главную страницу со списком и сортировкой
+    def show_main_page(
+        self, page: int = 1, sort_by: str = "client_id", sort_dir: str = "asc"
+    ) -> str:
+        self._model.load_page(page=page, sort_by=sort_by, sort_dir=sort_dir)
         return self._main_view.html
 
     # Показывает полную информацию о клиенте
@@ -21,10 +23,17 @@ class MainController:
         self._model.load_client(client_id)
         return self._detail_view.html
 
-    # Удаляет клиента и возвращает адрес для перехода на текущую страницу
-    def delete_client(self, client_id: int, page: int = 1) -> str:
+    # Удаляет клиента и возвращает адрес текущей страницы с сохранением сортировки
+    def delete_client(
+        self,
+        client_id: int,
+        page: int = 1,
+        sort_by: str = "client_id",
+        sort_dir: str = "asc",
+    ) -> str:
         self._model.delete_client(client_id)
-        return f"/?page={page}"
+        sort_by, sort_dir = self._model.normalize_sort(sort_by, sort_dir)
+        return f"/?page={page}&sort={sort_by}&dir={sort_dir}"
 
 
 class AddClientController:

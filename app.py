@@ -31,7 +31,9 @@ class RequestHandler(BaseHTTPRequestHandler):
 
         if parsed.path == "/":
             page = int(params.get("page", [1])[0])
-            self._send_html(main_controller.show_main_page(page))
+            sort_by = params.get("sort", ["client_id"])[0]
+            sort_dir = params.get("dir", ["asc"])[0]
+            self._send_html(main_controller.show_main_page(page, sort_by, sort_dir))
         elif parsed.path == "/client":
             client_id = int(params.get("id", [0])[0])
             self._send_html(main_controller.show_client_detail(client_id))
@@ -59,7 +61,9 @@ class RequestHandler(BaseHTTPRequestHandler):
         elif parsed.path == "/delete":
             client_id = int(form_data.get("client_id", 0))
             page = int(form_data.get("page", 1))
-            redirect_url = main_controller.delete_client(client_id, page)
+            sort_by = form_data.get("sort", "client_id")
+            sort_dir = form_data.get("dir", "asc")
+            redirect_url = main_controller.delete_client(client_id, page, sort_by, sort_dir)
             self._redirect(redirect_url)
         else:
             self._send_html("<h1>404 Not Found</h1>", status=404)

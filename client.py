@@ -260,7 +260,9 @@ class Client_rep_base(ABC):
         pass
 
     @abstractmethod
-    def get_k_n_short_list(self, k: int, n: int) -> list[ClientShort]:
+    def get_k_n_short_list(
+            self, k: int, n: int, sort_by: str = "client_id", sort_dir: str = "asc"
+    ) -> list[ClientShort]:
         pass
 
     @abstractmethod
@@ -303,11 +305,21 @@ class Client_rep_file(Client_rep_base):
                 return client
         return None
 
-    # Возвращает k-ю страницу из n кратких объектов
-    def get_k_n_short_list(self, k: int, n: int) -> list[ClientShort]:
+    # Возвращает k-ю страницу из n кратких объектов с сортировкой
+    def get_k_n_short_list(
+            self, k: int, n: int, sort_by: str = "client_id", sort_dir: str = "asc"
+    ) -> list[ClientShort]:
+        sort_keys = {
+            "client_id": lambda c: c.client_id,
+            "fio": lambda c: (c.last_name, c.first_name, c.patronymic or ""),
+            "phone": lambda c: c.phone,
+        }
+        key_func = sort_keys.get(sort_by, sort_keys["client_id"])
+        reverse = sort_dir == "desc"
+        sorted_clients = sorted(self._clients, key=key_func, reverse=reverse)
         start = (k - 1) * n
         end = start + n
-        page = self._clients[start:end]
+        page = sorted_clients[start:end]
         return [ClientMapper.to_short(c) for c in page]
 
     # Сортировка списка по фамилии
@@ -468,10 +480,23 @@ class Client_rep_DB:
         row = self._db.fetchone(query, (client_id,))
         return self._row_to_client(row) if row else None
 
-    # Получить k-ю страницу из n кратких объектов
-    def get_k_n_short_list(self, k: int, n: int) -> list[ClientShort]:
+    # Получить k-ю страницу из n кратких объектов с сортировкой
+    def get_k_n_short_list(
+            self, k: int, n: int, sort_by: str = "client_id", sort_dir: str = "asc"
+    ) -> list[ClientShort]:
         offset = (k - 1) * n
-        query = "SELECT client_id, last_name, first_name, patronymic, passport_series, passport_number, phone, email FROM clients ORDER BY client_id LIMIT %s OFFSET %s;"
+        direction = "DESC" if sort_dir == "desc" else "ASC"
+        order_map = {
+            "client_id": f"client_id {direction}",
+            "fio": f"last_name {direction}, first_name {direction}, COALESCE(patronymic, '') {direction}",
+            "phone": f"phone {direction}",
+        }
+        order_sql = order_map.get(sort_by, order_map["client_id"])
+        query = (
+            "SELECT client_id, last_name, first_name, patronymic, passport_series, "
+            "passport_number, phone, email FROM clients "
+            f"ORDER BY {order_sql} LIMIT %s OFFSET %s;"
+        )
         rows = self._db.fetchall(query, (n, offset))
         return [ClientMapper.to_short(self._row_to_client(row)) for row in rows]
 
@@ -534,8 +559,10 @@ class Client_rep_DB_adapter(Client_rep_base):
     def get_by_id(self, client_id: int) -> Client | None:
         return self._db_rep.get_by_id(client_id)
 
-    def get_k_n_short_list(self, k: int, n: int) -> list[ClientShort]:
-        return self._db_rep.get_k_n_short_list(k, n)
+    def get_k_n_short_list(
+            self, k: int, n: int, sort_by: str = "client_id", sort_dir: str = "asc"
+    ) -> list[ClientShort]:
+        return self._db_rep.get_k_n_short_list(k, n, sort_by, sort_dir)
 
     def add(self, client: Client) -> Client:
         return self._db_rep.add(client)
@@ -573,8 +600,10 @@ class ClientRepository:
     def get_by_id(self, client_id: int) -> Client | None:
         return self._strategy.get_by_id(client_id)
 
-    def get_k_n_short_list(self, k: int, n: int) -> list[ClientShort]:
-        return self._strategy.get_k_n_short_list(k, n)
+    def get_k_n_short_list(
+        self, k: int, n: int, sort_by: str = "client_id", sort_dir: str = "asc"
+    ) -> list[ClientShort]:
+        return self._strategy.get_k_n_short_list(k, n, sort_by, sort_dir)
 
     def add(self, client: Client) -> Client:
         return self._strategy.add(client)

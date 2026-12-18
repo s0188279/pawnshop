@@ -8,17 +8,36 @@ class ClientModel(Observable):
         super().__init__()
         self._repo = repository
 
-    # Загружает страницу краткого списка и уведомляет наблюдателей
-    def load_page(self, page: int = 1, per_page: int = 5) -> None:
+    # Проверяет и нормализует параметры сортировки
+    def normalize_sort(self, sort_by: str, sort_dir: str) -> tuple[str, str]:
+        if sort_by not in ("client_id", "fio", "phone"):
+            sort_by = "client_id"
+        if sort_dir not in ("asc", "desc"):
+            sort_dir = "asc"
+        return sort_by, sort_dir
+
+    # Загружает страницу краткого списка с сортировкой и уведомляет наблюдателей
+    def load_page(
+        self,
+        page: int = 1,
+        per_page: int = 5,
+        sort_by: str = "client_id",
+        sort_dir: str = "asc",
+    ) -> None:
+        sort_by, sort_dir = self.normalize_sort(sort_by, sort_dir)
         total = self._repo.get_count()
         total_pages = max(1, math.ceil(total / per_page))
         page = max(1, min(page, total_pages))
-        clients = self._repo.get_k_n_short_list(page, per_page)
+        clients = self._repo.get_k_n_short_list(
+            page, per_page, sort_by=sort_by, sort_dir=sort_dir
+        )
         self.notify_observers({
             "event": "list_loaded",
             "clients": clients,
             "page": page,
             "total_pages": total_pages,
+            "sort_by": sort_by,
+            "sort_dir": sort_dir,
         })
 
     # Загружает полную карточку клиента и уведомляет наблюдателей
