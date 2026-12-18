@@ -29,7 +29,11 @@ class ClientModel(Observable):
             "client": client,
         })
 
-    # Создаем и сохраняем нового клиента (валидация идет внутри Client и repo)
+    # Возвращаем клиента по ID для заполнения формы редактирования
+    def get_client(self, client_id: int) -> Client | None:
+        return self._repo.get_by_id(client_id)
+
+    # Создаем и сохраняем нового клиента с валидацией
     def add_client(self, data: dict) -> Client:
         client = Client(
             client_id=1,
@@ -42,3 +46,17 @@ class ClientModel(Observable):
             email=data.get("email", "").strip() or None,
         )
         return self._repo.add(client)
+
+    # Обновляем данные клиента по ID с валидацией
+    def update_client(self, client_id: int, data: dict) -> bool:
+        client = Client(
+            client_id=client_id,
+            last_name=data.get("last_name", "").strip(),
+            first_name=data.get("first_name", "").strip(),
+            patronymic=data.get("patronymic", "").strip() or None,
+            passport_series=data.get("passport_series", "").strip(),
+            passport_number=data.get("passport_number", "").strip(),
+            phone=data.get("phone", "").strip(),
+            email=data.get("email", "").strip() or None,
+        )
+        return self._repo.replace_by_id(client_id, client)

@@ -2,9 +2,9 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from client import ClientRepository
-from controllers import AddClientController, MainController
+from controllers import AddClientController, EditClientController, MainController
 from model import ClientModel
-from views import AddClientView, DetailView, MainView
+from views import AddClientView, DetailView, EditClientView, MainView
 
 # Собираем MVC
 repo = ClientRepository("clients.json")
@@ -12,9 +12,11 @@ model = ClientModel(repo)
 main_view = MainView()
 detail_view = DetailView()
 add_view = AddClientView()
+edit_view = EditClientView()
 
 main_controller = MainController(model, main_view, detail_view)
 add_controller = AddClientController(model, add_view)
+edit_controller = EditClientController(model, edit_view)
 
 
 class RequestHandler(BaseHTTPRequestHandler):
@@ -31,6 +33,9 @@ class RequestHandler(BaseHTTPRequestHandler):
             self._send_html(main_controller.show_client_detail(client_id))
         elif parsed.path == "/add":
             self._send_html(add_controller.show_form())
+        elif parsed.path == "/edit":
+            client_id = int(params.get("id", [0])[0])
+            self._send_html(edit_controller.show_form(client_id))
         else:
             self._send_html("<h1>404 Not Found</h1>", status=404)
 
@@ -39,11 +44,14 @@ class RequestHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         length = int(self.headers.get("Content-Length", 0))
         body = self.rfile.read(length).decode("utf-8")
-        raw_data = parse_qs(body)
+        raw_data = parse_qs(body, keep_blank_values=True)
         form_data = {k: v[0] for k, v in raw_data.items()}
 
         if parsed.path == "/add":
             self._send_html(add_controller.submit_form(form_data))
+        elif parsed.path == "/edit":
+            client_id = int(form_data.get("client_id", 0))
+            self._send_html(edit_controller.submit_form(client_id, form_data))
         else:
             self._send_html("<h1>404 Not Found</h1>", status=404)
 

@@ -1,5 +1,5 @@
 from model import ClientModel
-from views import AddClientView, DetailView, MainView
+from views import AddClientView, DetailView, EditClientView, MainView
 
 
 class MainController:
@@ -38,3 +38,36 @@ class AddClientController:
             return self._view.render_success()
         except ValueError as e:
             return self._view.render(error=str(e), values=form_data)
+
+
+class EditClientController:
+    def __init__(self, model: ClientModel, view: EditClientView):
+        self._model = model
+        self._view = view
+
+    # Загружаем клиента и показываем заполненную форму
+    def show_form(self, client_id: int) -> str:
+        client = self._model.get_client(client_id)
+        if client is None:
+            return self._view.render_not_found()
+
+        values = {
+            "last_name": client.last_name,
+            "first_name": client.first_name,
+            "patronymic": client.patronymic or "",
+            "passport_series": client.passport_series,
+            "passport_number": client.passport_number,
+            "phone": client.phone,
+            "email": client.email or "",
+        }
+        return self._view.render(client_id, values=values)
+
+    # Валидируем и сохраняем изменения клиента
+    def submit_form(self, client_id: int, form_data: dict) -> str:
+        try:
+            updated = self._model.update_client(client_id, form_data)
+            if not updated:
+                return self._view.render_not_found()
+            return self._view.render_success()
+        except ValueError as e:
+            return self._view.render(client_id, values=form_data, error=str(e))

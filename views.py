@@ -11,7 +11,7 @@ BASE_CSS = """
         padding: 40px 20px;
     }
     .card {
-        max-width: 800px;
+        max-width: 820px;
         margin: 0 auto;
         background: #fff;
         padding: 30px;
@@ -24,6 +24,7 @@ BASE_CSS = """
     th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #eee; }
     th { background: #f9fafb; color: #555; font-weight: 600; }
     tr:hover td { background: #f8faff; }
+    td.actions { white-space: nowrap; }
     a { color: #2563eb; text-decoration: none; font-weight: 500; }
     a:hover { text-decoration: underline; }
     .pagination { margin-top: 20px; display: flex; align-items: center; gap: 12px; }
@@ -38,8 +39,11 @@ BASE_CSS = """
         cursor: pointer;
     }
     .btn:hover { background: #1d4ed8; text-decoration: none; }
+    .btn-sm { padding: 6px 12px; font-size: 13px; }
     .btn-green { background: #16a34a; }
     .btn-green:hover { background: #15803d; }
+    .btn-edit { background: #d97706; }
+    .btn-edit:hover { background: #b45309; }
     .info-list { list-style: none; padding: 0; margin: 15px 0 0; }
     .info-list li { padding: 10px 0; border-bottom: 1px solid #eee; }
     .info-list b { display: inline-block; width: 130px; color: #555; }
@@ -81,6 +85,11 @@ class MainView(Observer):
                 f"<td>{c.client_id}</td>"
                 f"<td><a href='/client?id={c.client_id}' target='_blank'>{c.initials}</a></td>"
                 f"<td>{c.phone}</td>"
+                f"<td class='actions'>"
+                f"<button class='btn btn-sm btn-edit' "
+                f"onclick=\"window.open('/edit?id={c.client_id}', '_blank', 'width=520,height=680')\">"
+                f"Редактировать</button>"
+                f"</td>"
                 f"</tr>"
             )
 
@@ -104,7 +113,7 @@ class MainView(Observer):
                     </button>
                 </div>
                 <table>
-                    <tr><th>ID</th><th>ФИО</th><th>Телефон</th></tr>
+                    <tr><th>ID</th><th>ФИО</th><th>Телефон</th><th>Действия</th></tr>
                     {rows}
                 </table>
                 <div class="pagination">{nav}</div>
@@ -194,6 +203,72 @@ class AddClientView:
         </body></html>"""
 
     # После успеха обновляем главное окно и закрываем текущее
+    def render_success(self) -> str:
+        return """<!DOCTYPE html>
+        <html lang="ru"><head><meta charset="UTF-8"></head>
+        <body>
+            <script>
+                if (window.opener) { window.opener.location.reload(); }
+                window.close();
+            </script>
+        </body></html>"""
+
+
+class EditClientView:
+    # Рисуем форму редактирования с подставленными данными клиента
+    def render(self, client_id: int, values: dict | None = None, error: str | None = None) -> str:
+        v = values or {}
+        error_html = f"<div class='error-box'>{error}</div>" if error else ""
+
+        return f"""<!DOCTYPE html>
+        <html lang="ru">
+        <head><meta charset="UTF-8"><title>Редактировать клиента #{client_id}</title>{BASE_CSS}</head>
+        <body>
+            <div class="card">
+                <h1 style="margin-bottom: 18px;">Редактирование клиента #{client_id}</h1>
+                {error_html}
+                <form method="POST" action="/edit">
+                    <input type="hidden" name="client_id" value="{client_id}">
+                    <div class="form-group">
+                        <label>Фамилия *</label>
+                        <input name="last_name" value="{v.get('last_name', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Имя *</label>
+                        <input name="first_name" value="{v.get('first_name', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Отчество</label>
+                        <input name="patronymic" value="{v.get('patronymic', '')}">
+                    </div>
+                    <div class="form-group">
+                        <label>Серия паспорта (4 цифры) *</label>
+                        <input name="passport_series" value="{v.get('passport_series', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Номер паспорта (6 цифр) *</label>
+                        <input name="passport_number" value="{v.get('passport_number', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Телефон (+7... или 8...) *</label>
+                        <input name="phone" value="{v.get('phone', '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input name="email" value="{v.get('email', '')}">
+                    </div>
+                    <button type="submit" class="btn btn-edit">Сохранить изменения</button>
+                </form>
+            </div>
+        </body></html>"""
+
+    # Показываем сообщение, если клиент не найден
+    def render_not_found(self) -> str:
+        return f"""<!DOCTYPE html>
+        <html lang="ru"><head><meta charset="UTF-8"><title>Клиент не найден</title>{BASE_CSS}</head>
+        <body><div class="card"><h1>Клиент не найден</h1></div></body></html>"""
+
+    # После сохранения обновляем главное окно и закрываем форму
     def render_success(self) -> str:
         return """<!DOCTYPE html>
         <html lang="ru"><head><meta charset="UTF-8"></head>
