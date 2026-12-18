@@ -125,7 +125,7 @@ class DetailView(Observer):
     def __init__(self):
         self.html = ""
 
-    # Получаем полную инфу о клиенте и рисуем карточку
+    # Получаем полную информацию о клиенте и рисуем карточку
     def update(self, data: dict) -> None:
         if data.get("event") != "detail_loaded":
             return
@@ -155,20 +155,35 @@ class DetailView(Observer):
         </body></html>"""
 
 
-class AddClientView:
-    # Рисуем форму добавления нового клиента
-    def render(self, error: str | None = None, values: dict | None = None) -> str:
+class ClientFormView:
+    # Единая форма для добавления и редактирования клиента
+    def render(
+        self,
+        title: str,
+        action: str,
+        button_text: str,
+        button_class: str = "btn-green",
+        values: dict | None = None,
+        client_id: int | None = None,
+        error: str | None = None,
+    ) -> str:
         v = values or {}
         error_html = f"<div class='error-box'>{error}</div>" if error else ""
+        hidden_id = (
+            f"<input type='hidden' name='client_id' value='{client_id}'>"
+            if client_id is not None
+            else ""
+        )
 
         return f"""<!DOCTYPE html>
         <html lang="ru">
-        <head><meta charset="UTF-8"><title>Добавить клиента</title>{BASE_CSS}</head>
+        <head><meta charset="UTF-8"><title>{title}</title>{BASE_CSS}</head>
         <body>
             <div class="card">
-                <h1 style="margin-bottom: 18px;">Новый клиент</h1>
+                <h1 style="margin-bottom: 18px;">{title}</h1>
                 {error_html}
-                <form method="POST" action="/add">
+                <form method="POST" action="{action}">
+                    {hidden_id}
                     <div class="form-group">
                         <label>Фамилия *</label>
                         <input name="last_name" value="{v.get('last_name', '')}" required>
@@ -197,78 +212,18 @@ class AddClientView:
                         <label>Email</label>
                         <input name="email" value="{v.get('email', '')}">
                     </div>
-                    <button type="submit" class="btn btn-green">Сохранить</button>
+                    <button type="submit" class="btn {button_class}">{button_text}</button>
                 </form>
             </div>
         </body></html>"""
 
-    # После успеха обновляем главное окно и закрываем текущее
-    def render_success(self) -> str:
-        return """<!DOCTYPE html>
-        <html lang="ru"><head><meta charset="UTF-8"></head>
-        <body>
-            <script>
-                if (window.opener) { window.opener.location.reload(); }
-                window.close();
-            </script>
-        </body></html>"""
-
-
-class EditClientView:
-    # Рисуем форму редактирования с подставленными данными клиента
-    def render(self, client_id: int, values: dict | None = None, error: str | None = None) -> str:
-        v = values or {}
-        error_html = f"<div class='error-box'>{error}</div>" if error else ""
-
-        return f"""<!DOCTYPE html>
-        <html lang="ru">
-        <head><meta charset="UTF-8"><title>Редактировать клиента #{client_id}</title>{BASE_CSS}</head>
-        <body>
-            <div class="card">
-                <h1 style="margin-bottom: 18px;">Редактирование клиента #{client_id}</h1>
-                {error_html}
-                <form method="POST" action="/edit">
-                    <input type="hidden" name="client_id" value="{client_id}">
-                    <div class="form-group">
-                        <label>Фамилия *</label>
-                        <input name="last_name" value="{v.get('last_name', '')}" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Имя *</label>
-                        <input name="first_name" value="{v.get('first_name', '')}" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Отчество</label>
-                        <input name="patronymic" value="{v.get('patronymic', '')}">
-                    </div>
-                    <div class="form-group">
-                        <label>Серия паспорта (4 цифры) *</label>
-                        <input name="passport_series" value="{v.get('passport_series', '')}" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Номер паспорта (6 цифр) *</label>
-                        <input name="passport_number" value="{v.get('passport_number', '')}" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Телефон (+7... или 8...) *</label>
-                        <input name="phone" value="{v.get('phone', '')}" required>
-                    </div>
-                    <div class="form-group">
-                        <label>Email</label>
-                        <input name="email" value="{v.get('email', '')}">
-                    </div>
-                    <button type="submit" class="btn btn-edit">Сохранить изменения</button>
-                </form>
-            </div>
-        </body></html>"""
-
-    # Показываем сообщение, если клиент не найден
+    # Сообщение, если клиент не найден
     def render_not_found(self) -> str:
         return f"""<!DOCTYPE html>
         <html lang="ru"><head><meta charset="UTF-8"><title>Клиент не найден</title>{BASE_CSS}</head>
         <body><div class="card"><h1>Клиент не найден</h1></div></body></html>"""
 
-    # После сохранения обновляем главное окно и закрываем форму
+    # Обновляет главное окно и закрывает форму после успешного сохранения
     def render_success(self) -> str:
         return """<!DOCTYPE html>
         <html lang="ru"><head><meta charset="UTF-8"></head>

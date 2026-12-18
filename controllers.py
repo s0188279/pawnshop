@@ -1,5 +1,5 @@
 from model import ClientModel
-from views import AddClientView, DetailView, EditClientView, MainView
+from views import ClientFormView, DetailView, MainView
 
 
 class MainController:
@@ -23,13 +23,33 @@ class MainController:
 
 
 class AddClientController:
-    def __init__(self, model: ClientModel, view: AddClientView):
+    def __init__(self, model: ClientModel, view: ClientFormView):
         self._model = model
         self._view = view
 
+    # Передает параметры формы добавления в общее окно
+    def _render_form(self, values: dict, error: str | None = None) -> str:
+        return self._view.render(
+            title="Новый клиент",
+            action="/add",
+            button_text="Сохранить",
+            button_class="btn-green",
+            values=values,
+            error=error,
+        )
+
     # Показываем пустую форму добавления
     def show_form(self) -> str:
-        return self._view.render()
+        empty_values = {
+            "last_name": "",
+            "first_name": "",
+            "patronymic": "",
+            "passport_series": "",
+            "passport_number": "",
+            "phone": "",
+            "email": "",
+        }
+        return self._render_form(empty_values)
 
     # Валидируем и сохраняем нового клиента
     def submit_form(self, form_data: dict) -> str:
@@ -37,13 +57,25 @@ class AddClientController:
             self._model.add_client(form_data)
             return self._view.render_success()
         except ValueError as e:
-            return self._view.render(error=str(e), values=form_data)
+            return self._render_form(form_data, error=str(e))
 
 
 class EditClientController:
-    def __init__(self, model: ClientModel, view: EditClientView):
+    def __init__(self, model: ClientModel, view: ClientFormView):
         self._model = model
         self._view = view
+
+    # Передает параметры формы редактирования в общее окно
+    def _render_form(self, client_id: int, values: dict, error: str | None = None) -> str:
+        return self._view.render(
+            title=f"Редактирование клиента #{client_id}",
+            action="/edit",
+            button_text="Сохранить изменения",
+            button_class="btn-edit",
+            values=values,
+            client_id=client_id,
+            error=error,
+        )
 
     # Загружаем клиента и показываем заполненную форму
     def show_form(self, client_id: int) -> str:
@@ -60,7 +92,7 @@ class EditClientController:
             "phone": client.phone,
             "email": client.email or "",
         }
-        return self._view.render(client_id, values=values)
+        return self._render_form(client_id, values)
 
     # Валидируем и сохраняем изменения клиента
     def submit_form(self, client_id: int, form_data: dict) -> str:
@@ -70,4 +102,4 @@ class EditClientController:
                 return self._view.render_not_found()
             return self._view.render_success()
         except ValueError as e:
-            return self._view.render(client_id, values=form_data, error=str(e))
+            return self._render_form(client_id, form_data, error=str(e))

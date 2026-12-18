@@ -4,19 +4,18 @@ from urllib.parse import parse_qs, urlparse
 from client import ClientRepository
 from controllers import AddClientController, EditClientController, MainController
 from model import ClientModel
-from views import AddClientView, DetailView, EditClientView, MainView
+from views import ClientFormView, DetailView, MainView
 
 # Собираем MVC
 repo = ClientRepository("clients.json")
 model = ClientModel(repo)
 main_view = MainView()
 detail_view = DetailView()
-add_view = AddClientView()
-edit_view = EditClientView()
+form_view = ClientFormView()
 
 main_controller = MainController(model, main_view, detail_view)
-add_controller = AddClientController(model, add_view)
-edit_controller = EditClientController(model, edit_view)
+add_controller = AddClientController(model, form_view)
+edit_controller = EditClientController(model, form_view)
 
 
 class RequestHandler(BaseHTTPRequestHandler):
