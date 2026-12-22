@@ -1,73 +1,88 @@
 from observer import Observer
 
-# Общие стили для всех страниц
+# Общие стили для всех страниц (розовая тема)
 BASE_CSS = """
 <style>
     body {
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        background: #f4f6f9;
-        color: #222;
+        background: linear-gradient(135deg, #ffe4ef 0%, #fff5f9 100%);
+        color: #4a2536;
         margin: 0;
         padding: 40px 20px;
+        min-height: 100vh;
+        box-sizing: border-box;
     }
     .card {
         max-width: 820px;
         margin: 0 auto;
-        background: #fff;
+        background: #ffffff;
         padding: 30px;
-        border-radius: 12px;
-        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+        border-radius: 18px;
+        border: 1px solid #fbcfe8;
+        box-shadow: 0 10px 28px rgba(236, 72, 153, 0.14);
     }
     .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-    h1 { margin: 0; font-size: 24px; color: #111; }
+    h1 { margin: 0; font-size: 24px; color: #9d174d; }
     table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #eee; }
-    th { background: #f9fafb; color: #555; font-weight: 600; }
-    tr:hover td { background: #f8faff; }
+    th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid #fce7f3; }
+    th { background: #fce7f3; color: #9d174d; font-weight: 600; }
+    th:first-child { border-top-left-radius: 10px; }
+    th:last-child { border-top-right-radius: 10px; }
+    tr:hover td { background: #fff1f7; }
     td.actions { white-space: nowrap; }
     .inline-form { display: inline-block; margin: 0 0 0 6px; }
-    a { color: #2563eb; text-decoration: none; font-weight: 500; }
-    a:hover { text-decoration: underline; }
+    a { color: #db2777; text-decoration: none; font-weight: 500; }
+    a:hover { color: #be185d; text-decoration: underline; }
     .sort-link { color: inherit; font-weight: 600; white-space: nowrap; }
-    .sort-link:hover { color: #2563eb; text-decoration: none; }
-    .sort-active { color: #2563eb; }
-    .pagination { margin-top: 20px; display: flex; align-items: center; gap: 12px; }
+    .sort-link:hover { color: #db2777; text-decoration: none; }
+    .sort-active { color: #db2777; }
+    .pagination { margin-top: 20px; display: flex; align-items: center; gap: 12px; color: #831843; }
     .btn {
         display: inline-block;
         padding: 8px 14px;
-        background: #2563eb;
+        background: #ec4899;
         color: #fff;
         border: none;
-        border-radius: 6px;
+        border-radius: 10px;
         font-size: 14px;
+        font-family: inherit;
+        font-weight: 500;
         cursor: pointer;
+        transition: background 0.15s ease;
     }
-    .btn:hover { background: #1d4ed8; text-decoration: none; }
+    .btn:hover { background: #db2777; text-decoration: none; }
     .btn-sm { padding: 6px 12px; font-size: 13px; }
-    .btn-green { background: #16a34a; }
-    .btn-green:hover { background: #15803d; }
-    .btn-edit { background: #d97706; }
-    .btn-edit:hover { background: #b45309; }
-    .btn-red { background: #dc2626; }
-    .btn-red:hover { background: #b91c1c; }
+    .btn-green { background: #db2777; }
+    .btn-green:hover { background: #be185d; }
+    .btn-edit { background: #fbcfe8; color: #9d174d; }
+    .btn-edit:hover { background: #f9a8d4; }
+    .btn-red { background: #e11d48; }
+    .btn-red:hover { background: #be123c; }
     .info-list { list-style: none; padding: 0; margin: 15px 0 0; }
-    .info-list li { padding: 10px 0; border-bottom: 1px solid #eee; }
-    .info-list b { display: inline-block; width: 130px; color: #555; }
+    .info-list li { padding: 10px 0; border-bottom: 1px solid #fce7f3; }
+    .info-list b { display: inline-block; width: 130px; color: #9d174d; }
     .form-group { margin-bottom: 14px; }
-    .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 5px; color: #444; }
+    .form-group label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 5px; color: #831843; }
     .form-group input {
         width: 100%;
         padding: 9px 12px;
-        border: 1px solid #d1d5db;
-        border-radius: 6px;
+        border: 1px solid #f9a8d4;
+        border-radius: 10px;
         font-size: 14px;
+        color: #4a2536;
         box-sizing: border-box;
     }
+    .form-group input:focus {
+        outline: none;
+        border-color: #ec4899;
+        box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.2);
+    }
     .error-box {
-        background: #fee2e2;
-        color: #b91c1c;
+        background: #ffe4e6;
+        border: 1px solid #fda4af;
+        color: #9f1239;
         padding: 12px;
-        border-radius: 6px;
+        border-radius: 10px;
         margin-bottom: 16px;
         font-size: 14px;
     }
