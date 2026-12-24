@@ -1,94 +1,106 @@
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import parse_qs, urlparse
+from http.server import ThreadingHTTPServer
 
-from client import ClientRepository
-from controllers import AddClientController, EditClientController, MainController
-from model import ClientModel
-from views import ClientFormView, DetailView, MainView
+from application.use_cases import (
+    CreatePledgeUseCase,
+    DeleteCategoryUseCase,
+    DeleteClientUseCase,
+    DeletePledgeUseCase,
+    IssueContractUseCase,
+    MarkOverdueContractsUseCase,
+    RedeemContractUseCase,
+)
+from infrastructure.client_repositories import ClientRepository
+from infrastructure.pawnshop_repositories import (
+    JsonCategoryRepository,
+    JsonContractRepository,
+    JsonPledgeRepository,
+)
+from presentation.controllers import (
+    AddClientController,
+    CategoryController,
+    ClientModel,
+    ContractController,
+    EditClientController,
+    MainController,
+    PledgeController,
+)
+from presentation.http_handler import make_request_handler
+from presentation.views import (
+    CategoriesView,
+    ContractsView,
+    DetailView,
+    EntityFormView,
+    MainView,
+    PledgesView,
+)
 
-# Собираем MVC
-repo = ClientRepository("clients.json")
-model = ClientModel(repo)
-main_view = MainView()
-detail_view = DetailView()
-form_view = ClientFormView()
 
-main_controller = MainController(model, main_view, detail_view)
-add_controller = AddClientController(model, form_view)
-edit_controller = EditClientController(model, form_view)
+# Собирает все слои приложения в одном месте (Composition Root)
+def build_server(host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPServer:
+    # Инфраструктура: хранилища (клиенты переключаются на YAML/PostgreSQL одной строкой)
+    clients_repo = ClientRepository("clients.json")
+    categories_repo = JsonCategoryRepository("categories.json")
+    pledges_repo = JsonPledgeRepository("pledges.json")
+    contracts_repo = JsonContractRepository("contracts.json")
 
+    # Прикладной слой: сценарии использования (Use Cases)
+    create_pledge_uc = CreatePledgeUseCase(categories_repo, pledges_repo)
+    issue_contract_uc = IssueContractUseCase(clients_repo, pledges_repo, contracts_repo)
+    redeem_contract_uc = RedeemContractUseCase(contracts_repo)
+    mark_overdue_uc = MarkOverdueContractsUseCase(contracts_repo)
+    delete_category_uc = DeleteCategoryUseCase(categories_repo, pledges_repo)
+    delete_pledge_uc = DeletePledgeUseCase(pledges_repo, contracts_repo)
+    delete_client_uc = DeleteClientUseCase(clients_repo, contracts_repo)
 
-class RequestHandler(BaseHTTPRequestHandler):
-    # Обрабатывает GET-запросы
-    def do_GET(self):
-        parsed = urlparse(self.path)
-        params = parse_qs(parsed.query)
+    # Представление: модель с Observer, экраны и контроллеры
+    client_model = ClientModel(clients_repo)
+    main_view = MainView()
+    detail_view = DetailView()
+    form_view = EntityFormView()
 
-        if parsed.path == "/favicon.ico":
-            self.send_response(204)
-            self.end_headers()
-            return
+    main_controller = MainController(client_model, main_view, detail_view, delete_client_uc)
+    add_client_controller = AddClientController(client_model, form_view)
+    edit_client_controller = EditClientController(client_model, form_view)
+    category_controller = CategoryController(
+        categories_repo, delete_category_uc, CategoriesView(), form_view
+    )
+    pledge_controller = PledgeController(
+        categories_repo,
+        pledges_repo,
+        contracts_repo,
+        create_pledge_uc,
+        delete_pledge_uc,
+        PledgesView(),
+        form_view,
+    )
+    contract_controller = ContractController(
+        clients_repo,
+        pledges_repo,
+        contracts_repo,
+        issue_contract_uc,
+        redeem_contract_uc,
+        mark_overdue_uc,
+        ContractsView(),
+        form_view,
+    )
 
-        if parsed.path == "/":
-            page = int(params.get("page", [1])[0])
-            sort_by = params.get("sort", ["client_id"])[0]
-            sort_dir = params.get("dir", ["asc"])[0]
-            self._send_html(main_controller.show_main_page(page, sort_by, sort_dir))
-        elif parsed.path == "/client":
-            client_id = int(params.get("id", [0])[0])
-            self._send_html(main_controller.show_client_detail(client_id))
-        elif parsed.path == "/add":
-            self._send_html(add_controller.show_form())
-        elif parsed.path == "/edit":
-            client_id = int(params.get("id", [0])[0])
-            self._send_html(edit_controller.show_form(client_id))
-        else:
-            self._send_html("<h1>404 Not Found</h1>", status=404)
-
-    # Обрабатывает POST-запросы от форм
-    def do_POST(self):
-        parsed = urlparse(self.path)
-        length = int(self.headers.get("Content-Length", 0))
-        body = self.rfile.read(length).decode("utf-8")
-        raw_data = parse_qs(body, keep_blank_values=True)
-        form_data = {k: v[0] for k, v in raw_data.items()}
-
-        if parsed.path == "/add":
-            self._send_html(add_controller.submit_form(form_data))
-        elif parsed.path == "/edit":
-            client_id = int(form_data.get("client_id", 0))
-            self._send_html(edit_controller.submit_form(client_id, form_data))
-        elif parsed.path == "/delete":
-            client_id = int(form_data.get("client_id", 0))
-            page = int(form_data.get("page", 1))
-            sort_by = form_data.get("sort", "client_id")
-            sort_dir = form_data.get("dir", "asc")
-            redirect_url = main_controller.delete_client(client_id, page, sort_by, sort_dir)
-            self._redirect(redirect_url)
-        else:
-            self._send_html("<h1>404 Not Found</h1>", status=404)
-
-    # Отправляет HTML-ответ в браузер
-    def _send_html(self, html: str, status: int = 200) -> None:
-        try:
-            self.send_response(status)
-            self.send_header("Content-type", "text/html; charset=utf-8")
-            self.end_headers()
-            self.wfile.write(html.encode("utf-8"))
-        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
-            pass
-
-    # Выполняет перенаправление браузера на указанный адрес
-    def _redirect(self, location: str) -> None:
-        self.send_response(303)
-        self.send_header("Location", location)
-        self.end_headers()
+    handler_cls = make_request_handler(
+        main_controller,
+        add_client_controller,
+        edit_client_controller,
+        category_controller,
+        pledge_controller,
+        contract_controller,
+    )
+    return ThreadingHTTPServer((host, port), handler_cls)
 
 
 if __name__ == "__main__":
-    server = ThreadingHTTPServer(("localhost", 8000), RequestHandler)
-    print("Сервер запущен: http://localhost:8000")
+    server = build_server()
+    print("Сервер ломбарда запущен: http://127.0.0.1:8000 (Ctrl+C для остановки)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        pass
+        print("\nСервер остановлен.")
+    finally:
+        server.server_close()

@@ -116,7 +116,7 @@ class Category:
         return self._name.lower() == other._name.lower()
 
     def __str__(self) -> str:
-        return f"Категория #{self._category_id}: {self._name}"
+        return f"Категория №{self._category_id}: {self._name}"
 
     def __repr__(self) -> str:
         return f"Category(id={self._category_id}, name={self._name!r})"
@@ -187,7 +187,7 @@ class Pledge:
         return self._pledge_id == other._pledge_id
 
     def __str__(self) -> str:
-        return f"Залог #{self._pledge_id}: {self._name} ({self._estimated_value} руб.)"
+        return f"Залог №{self._pledge_id}: {self._name} ({self._estimated_value} руб.)"
 
     def __repr__(self) -> str:
         return f"Pledge(id={self._pledge_id}, name={self._name!r}, value={self._estimated_value})"
@@ -331,7 +331,7 @@ class Contract:
         return self._pledge_id == other._pledge_id
 
     def __str__(self) -> str:
-        return f"Договор #{self._contract_id} ({self._loan_amount} руб., {self._status.value})"
+        return f"Договор №{self._contract_id} ({self._loan_amount} руб., {self._status.value})"
 
     def __repr__(self) -> str:
         return (

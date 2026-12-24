@@ -194,7 +194,7 @@ class Client:
         )
 
     def __str__(self) -> str:
-        return f"Клиент #{self._client_id}: {self.get_initials()} ({self._phone})"
+        return f"Клиент №{self._client_id}: {self.get_initials()} ({self._phone})"
 
     def __repr__(self) -> str:
         return (
@@ -228,7 +228,7 @@ class ClientShort:
         return self._client_id == other._client_id and self._phone == other._phone
 
     def __str__(self) -> str:
-        return f"#{self._client_id} {self._initials} ({self._phone})"
+        return f"№{self._client_id} {self._initials} ({self._phone})"
 
     def __repr__(self) -> str:
         return (
